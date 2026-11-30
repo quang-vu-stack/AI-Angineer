@@ -2,13 +2,13 @@ import { WorkflowPanel } from './WorkflowPanel';
 import { CorporatePanel } from './CorporatePanel';
 import { BusinessPanel } from './BusinessPanel';
 import React, { useMemo, useState } from 'react';
-import { X, Users, Wallet, FolderKanban, CheckSquare, Plus } from 'lucide-react';
+import { X, Users, Wallet, FolderKanban, CheckSquare, Plus, LayoutDashboard, TrendingUp, AlertTriangle, Target, Activity } from 'lucide-react';
 import { useGameStore } from '../store/useGameStore';
 import { DEPARTMENT_META } from '../agents/roster';
 import type { DepartmentId } from '../agents/types';
 import type { LedgerEntry, ManagedTask } from '../types/company';
 
-type ManagementTab = 'hr' | 'finance' | 'projects' | 'tasks' | 'business' | 'corporate' | 'workflow';
+type ManagementTab = 'ceo' | 'hr' | 'finance' | 'projects' | 'tasks' | 'business' | 'corporate' | 'workflow';
 
 function formatVnd(amount: number): string {
   return `${new Intl.NumberFormat('vi-VN').format(amount)} ₫`;
@@ -23,7 +23,7 @@ export const CompanyManagementPanel: React.FC = () => {
   const agents = useGameStore((s) => s.agents);
   const focusOnAgent = useGameStore((s) => s.focusOnAgent);
 
-  const [tab, setTab] = useState<ManagementTab>('hr');
+  const [tab, setTab] = useState<ManagementTab>('ceo');
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   // Finance form state
@@ -206,6 +206,16 @@ export const CompanyManagementPanel: React.FC = () => {
         </div>
 
         <div className="mgmt-tabs">
+          <button
+            className={`mgmt-tab ${tab === 'ceo' ? 'active' : ''}`}
+            onClick={() => {
+              setTab('ceo');
+              setFeedback(null);
+            }}
+            data-testid="mgmt-tab-ceo"
+          >
+            <LayoutDashboard size={14} /> Bảng điều khiển CEO
+          </button>
           <button className="mgmt-tab" onClick={()=>{setTab('workflow');setFeedback(null);}}>Quy trình ({company.workflow.unread})</button>
           <button className="mgmt-tab" onClick={()=>{setTab('corporate');setFeedback(null);}}>Điều hành CEO</button>
           <button className="mgmt-tab" onClick={() => { setTab('business'); setFeedback(null); }}>Kinh doanh</button>
@@ -258,6 +268,350 @@ export const CompanyManagementPanel: React.FC = () => {
         )}
 
         <div className="mgmt-body">
+          {/* TAB 0: CEO DASHBOARD */}
+          {tab === 'ceo' && (
+            <div className="mgmt-section" data-testid="mgmt-content-ceo">
+              <div className="mgmt-kpi-grid ceo-kpi-grid">
+                {/* Financial KPIs */}
+                <div className="mgmt-kpi-card ceo-card finance">
+                  <div className="ceo-card-icon"><TrendingUp size={20} /></div>
+                  <div className="ceo-card-content">
+                    <span className="ceo-card-label">Số dư quỹ</span>
+                    <strong className="ceo-card-value accent">{formatVnd(financeSummary.balanceVnd)}</strong>
+                  </div>
+                </div>
+                <div className="mgmt-kpi-card ceo-card finance">
+                  <div className="ceo-card-icon"><Target size={20} /></div>
+                  <div className="ceo-card-content">
+                    <span className="ceo-card-label">Doanh thu tháng này</span>
+                    <strong className="ceo-card-value">{formatVnd(financeSummary.revenueVnd)}</strong>
+                  </div>
+                </div>
+                <div className="mgmt-kpi-card ceo-card finance">
+                  <div className="ceo-card-icon"><AlertTriangle size={20} /></div>
+                  <div className="ceo-card-content">
+                    <span className="ceo-card-label">Chi phí tháng này</span>
+                    <strong className="ceo-card-value warn">{formatVnd(financeSummary.expensesVnd)}</strong>
+                  </div>
+                </div>
+                <div className="mgmt-kpi-card ceo-card finance">
+                  <div className="ceo-card-icon"><Activity size={20} /></div>
+                  <div className="ceo-card-content">
+                    <span className="ceo-card-label">Lợi nhuận ròng</span>
+                    <strong className="ceo-card-value profit">
+                      {formatVnd(financeSummary.revenueVnd - financeSummary.expensesVnd)}
+                    </strong>
+                  </div>
+                </div>
+
+                {/* HR KPIs */}
+                <div className="mgmt-kpi-card ceo-card hr">
+                  <div className="ceo-card-icon"><Users size={20} /></div>
+                  <div className="ceo-card-content">
+                    <span className="ceo-card-label">Tổng nhân sự</span>
+                    <strong className="ceo-card-value">{snapshot.employees.length}</strong>
+                  </div>
+                </div>
+                <div className="mgmt-kpi-card ceo-card hr">
+                  <div className="ceo-card-icon"><Activity size={20} /></div>
+                  <div className="ceo-card-content">
+                    <span className="ceo-card-label">Đang hoạt động</span>
+                    <strong className="ceo-card-value active">
+                      {snapshot.employees.filter((e) => e.availability === 'active').length}
+                    </strong>
+                  </div>
+                </div>
+                <div className="mgmt-kpi-card ceo-card hr">
+                  <div className="ceo-card-icon"><Target size={20} /></div>
+                  <div className="ceo-card-content">
+                    <span className="ceo-card-label">Đang làm việc 3D</span>
+                    <strong className="ceo-card-value working">
+                      {agents.filter((a) => a.state === 'Working').length}
+                    </strong>
+                  </div>
+                </div>
+                <div className="mgmt-kpi-card ceo-card hr">
+                  <div className="ceo-card-icon"><AlertTriangle size={20} /></div>
+                  <div className="ceo-card-content">
+                    <span className="ceo-card-label">Nghỉ phép</span>
+                    <strong className="ceo-card-value warn">
+                      {snapshot.employees.filter((e) => e.availability === 'on-leave').length}
+                    </strong>
+                  </div>
+                </div>
+
+                {/* Project KPIs */}
+                <div className="mgmt-kpi-card ceo-card projects">
+                  <div className="ceo-card-icon"><FolderKanban size={20} /></div>
+                  <div className="ceo-card-content">
+                    <span className="ceo-card-label">Tổng dự án</span>
+                    <strong className="ceo-card-value">{snapshot.projects.length}</strong>
+                  </div>
+                </div>
+                <div className="mgmt-kpi-card ceo-card projects">
+                  <div className="ceo-card-icon"><TrendingUp size={20} /></div>
+                  <div className="ceo-card-content">
+                    <span className="ceo-card-label">Tiến độ TB</span>
+                    <strong className="ceo-card-value">
+                      {projectKpis.length > 0
+                        ? Math.round(projectKpis.reduce((acc, p) => acc + p.kpi.progressPercent, 0) / projectKpis.length)
+                        : 0}%
+                    </strong>
+                  </div>
+                </div>
+                <div className="mgmt-kpi-card ceo-card projects">
+                  <div className="ceo-card-icon"><AlertTriangle size={20} /></div>
+                  <div className="ceo-card-content">
+                    <span className="ceo-card-label">Dự án bị chặn</span>
+                    <strong className="ceo-card-value warn">
+                      {projectKpis.filter((p) => p.kpi.blocked > 0).length}
+                    </strong>
+                  </div>
+                </div>
+                <div className="mgmt-kpi-card ceo-card projects">
+                  <div className="ceo-card-icon"><Target size={20} /></div>
+                  <div className="ceo-card-content">
+                    <span className="ceo-card-label">Dự án quá hạn</span>
+                    <strong className="ceo-card-value warn">
+                      {projectKpis.filter((p) => p.kpi.overdue > 0).length}
+                    </strong>
+                  </div>
+                </div>
+
+                {/* Task KPIs */}
+                <div className="mgmt-kpi-card ceo-card tasks">
+                  <div className="ceo-card-icon"><CheckSquare size={20} /></div>
+                  <div className="ceo-card-content">
+                    <span className="ceo-card-label">Tổng nhiệm vụ</span>
+                    <strong className="ceo-card-value">{snapshot.tasks.length}</strong>
+                  </div>
+                </div>
+                <div className="mgmt-kpi-card ceo-card tasks">
+                  <div className="ceo-card-icon"><Activity size={20} /></div>
+                  <div className="ceo-card-content">
+                    <span className="ceo-card-label">Đang thực hiện</span>
+                    <strong className="ceo-card-value working">
+                      {snapshot.tasks.filter((t) => t.status === 'in_progress').length}
+                    </strong>
+                  </div>
+                </div>
+                <div className="mgmt-kpi-card ceo-card tasks">
+                  <div className="ceo-card-icon"><AlertTriangle size={20} /></div>
+                  <div className="ceo-card-content">
+                    <span className="ceo-card-label">Bị chặn/Chờ</span>
+                    <strong className="ceo-card-value warn">
+                      {snapshot.tasks.filter((t) => t.status === 'blocked' || t.status === 'queued').length}
+                    </strong>
+                  </div>
+                </div>
+                <div className="mgmt-kpi-card ceo-card tasks">
+                  <div className="ceo-card-icon"><TrendingUp size={20} /></div>
+                  <div className="ceo-card-content">
+                    <span className="ceo-card-label">Hoàn thành</span>
+                    <strong className="ceo-card-value active">
+                      {snapshot.tasks.filter((t) => t.status === 'completed').length}
+                    </strong>
+                  </div>
+                </div>
+
+                {/* Workflow/Notifications KPIs */}
+                <div className="mgmt-kpi-card ceo-card workflow">
+                  <div className="ceo-card-icon"><AlertTriangle size={20} /></div>
+                  <div className="ceo-card-content">
+                    <span className="ceo-card-label">Thông báo CEO chưa đọc</span>
+                    <strong className="ceo-card-value warn">{company.workflow.unread}</strong>
+                  </div>
+                </div>
+                <div className="mgmt-kpi-card ceo-card workflow">
+                  <div className="ceo-card-icon"><Target size={20} /></div>
+                  <div className="ceo-card-content">
+                    <span className="ceo-card-label">Quy trình đang chạy</span>
+                    <strong className="ceo-card-value working">
+                      {company.workflow.snapshot().plans.filter((p) => p.status !== 'delivered').length}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* Department Performance Summary */}
+              <div className="ceo-section">
+                <h3>Hiệu suất theo phòng ban</h3>
+                <table className="mgmt-table">
+                  <thead>
+                    <tr>
+                      <th>Phòng ban</th>
+                      <th>Nhân sự</th>
+                      <th>Đang làm 3D</th>
+                      <th>Nhiệm vụ giao</th>
+                      <th>Đang làm</th>
+                      <th>Hoàn thành</th>
+                      <th>Tiến độ TB</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {snapshot.departments.map((dept) => {
+                      const deptEmployees = snapshot.employees.filter((e) => e.department === dept.id);
+                      const deptActive = deptEmployees.filter((e) => e.availability === 'active').length;
+                      const deptWorking3D = agents.filter((a) => a.department === dept.id && a.state === 'Working').length;
+                      const deptTasks = snapshot.tasks.filter((t) => t.department === dept.id);
+                      const deptAssigned = deptTasks.length;
+                      const deptInProgress = deptTasks.filter((t) => t.status === 'in_progress').length;
+                      const deptCompleted = deptTasks.filter((t) => t.status === 'completed').length;
+                      const deptAvgProgress = deptTasks.length > 0
+                        ? Math.round(deptTasks.reduce((acc, t) => acc + t.progress, 0) / deptTasks.length)
+                        : 0;
+                      return (
+                        <tr key={dept.id}>
+                          <td>{DEPARTMENT_META[dept.id]?.label ?? dept.id}</td>
+                          <td>{deptActive}/{deptEmployees.length}</td>
+                          <td>{deptWorking3D}</td>
+                          <td>{deptAssigned}</td>
+                          <td>{deptInProgress}</td>
+                          <td>{deptCompleted}</td>
+                          <td>
+                            <div className="metric-track">
+                              <div
+                                className="metric-fill"
+                                style={{ width: `${deptAvgProgress}%`, background: deptAvgProgress >= 70 ? '#22c55e' : deptAvgProgress >= 40 ? '#f59e0b' : '#ef4444' }}
+                              />
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Top Projects Overview */}
+              <div className="ceo-section">
+                <h3>Top 5 Dự án ưu tiên</h3>
+                <div className="mgmt-project-list">
+                  {projectKpis
+                    .sort((a, b) => b.kpi.progressPercent - a.kpi.progressPercent)
+                    .slice(0, 5)
+                    .map(({ project, kpi }) => (
+                      <div key={project.id} className="mgmt-project-card ceo-project-card">
+                        <div className="mgmt-project-head">
+                          <div>
+                            <strong>{project.name}</strong>
+                            <span className="mgmt-cell-sub">
+                              {' '}
+                              • {project.id} • {DEPARTMENT_META[project.department]?.label}
+                            </span>
+                          </div>
+                          <span className="badge">{kpi.progressPercent}%</span>
+                        </div>
+                        <div className="metric-track">
+                          <div
+                            className="metric-fill"
+                            style={{
+                              width: `${kpi.progressPercent}%`,
+                              background: kpi.progressPercent >= 70 ? '#22c55e' : kpi.progressPercent >= 40 ? '#f59e0b' : '#ef4444',
+                            }}
+                          />
+                        </div>
+                        <div className="mgmt-project-meta">
+                          <span>Tổng: {kpi.total}</span>
+                          <span>Hoàn thành: {kpi.completed} ({kpi.completionPercent}%)</span>
+                          <span>Bị chặn: {kpi.blocked}</span>
+                          <span>Quá hạn: {kpi.overdue}</span>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              </div>
+
+              {/* Urgent Items */}
+              <div className="ceo-section">
+                <h3>Cần chú ý ngay</h3>
+                <div className="ceo-alerts">
+                  {/* Blocked tasks */}
+                  {(() => {
+                    const blockedTasks = snapshot.tasks.filter((t) => t.status === 'blocked');
+                    if (blockedTasks.length > 0) {
+                      return (
+                        <div className="ceo-alert warn">
+                          <AlertTriangle size={16} />
+                          <span>{blockedTasks.length} nhiệm vụ bị chặn — cần giải quyết phụ thuộc</span>
+                        </div>
+                      );
+                    }
+                    return null;
+                  })()}
+                  {/* Overdue projects */}
+                  {(() => {
+                    const overdueProjects = projectKpis.filter((p) => p.kpi.overdue > 0);
+                    if (overdueProjects.length > 0) {
+                      return (
+                        <div className="ceo-alert warn">
+                          <AlertTriangle size={16} />
+                          <span>{overdueProjects.length} dự án có nhiệm vụ quá hạn</span>
+                        </div>
+                      );
+                    }
+                    return null;
+                  })()}
+                  {/* Unread CEO notifications */}
+                  {(() => {
+                    if (company.workflow.unread > 0) {
+                      return (
+                        <div className="ceo-alert urgent">
+                          <AlertTriangle size={16} />
+                          <span>{company.workflow.unread} thông báo CEO chưa đọc — xem thẻ Quy trình</span>
+                        </div>
+                      );
+                    }
+                    return null;
+                  })()}
+                  {/* Employees on leave */}
+                  {(() => {
+                    const onLeave = snapshot.employees.filter((e) => e.availability === 'on-leave');
+                    if (onLeave.length > 0) {
+                      return (
+                        <div className="ceo-alert info">
+                          <Users size={16} />
+                          <span>{onLeave.length} nhân sự đang nghỉ phép</span>
+                        </div>
+                      );
+                    }
+                    return null;
+                  })()}
+                  {/* Low balance */}
+                  {(() => {
+                    if (financeSummary.balanceVnd < 100000000) {
+                      return (
+                        <div className="ceo-alert urgent">
+                          <TrendingUp size={16} />
+                          <span>Quỹ công ty thấp (&lt; 100M VNĐ) – cần huy động vốn</span>
+                        </div>
+                      );
+                    }
+                    return null;
+                  })()}
+                  {(() => {
+                    const allAlerts = [
+                      snapshot.tasks.filter((t) => t.status === 'blocked').length,
+                      projectKpis.filter((p) => p.kpi.overdue > 0).length,
+                      company.workflow.unread,
+                      snapshot.employees.filter((e) => e.availability === 'on-leave').length,
+                      financeSummary.balanceVnd < 100000000 ? 1 : 0,
+                    ].filter((x) => x > 0).length;
+                    if (allAlerts === 0) {
+                      return (
+                        <div className="ceo-alert ok">
+                          <Activity size={16} />
+                          <span>Tất cả hệ thống hoạt động bình thường — không có cảnh báo</span>
+                        </div>
+                      );
+                    }
+                    return null;
+                  })()}
+                </div>
+              </div>
+            </div>
+          )}
+
           {tab === 'workflow' && <WorkflowPanel company={company} changed={notifyCompanyChange} />}
           {tab === 'corporate' && <CorporatePanel company={company} changed={notifyCompanyChange} />}
           {tab === 'business' && <BusinessPanel company={company} changed={notifyCompanyChange} />}

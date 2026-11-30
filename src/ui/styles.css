@@ -765,3 +765,174 @@ body,
   gap: 4px;
   flex-wrap: wrap;
 }
+
+/* === Sprint 09A: CEO Dashboard Styles === */
+.ceo-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ceo-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.ceo-card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.6);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  color: #38bdf8;
+  flex-shrink: 0;
+}
+
+.ceo-card.finance .ceo-card-icon {
+  background: rgba(34, 197, 94, 0.15);
+  border-color: rgba(34, 197, 94, 0.4);
+  color: #22c55e;
+}
+
+.ceo-card.hr .ceo-card-icon {
+  background: rgba(56, 189, 248, 0.15);
+  border-color: rgba(56, 189, 248, 0.4);
+  color: #38bdf8;
+}
+
+.ceo-card.projects .ceo-card-icon {
+  background: rgba(168, 85, 247, 0.15);
+  border-color: rgba(168, 85, 247, 0.4);
+  color: #a855f7;
+}
+
+.ceo-card.tasks .ceo-card-icon {
+  background: rgba(249, 115, 22, 0.15);
+  border-color: rgba(249, 115, 22, 0.4);
+  color: #f97316;
+}
+
+.ceo-card.workflow .ceo-card-icon {
+  background: rgba(234, 179, 8, 0.15);
+  border-color: rgba(234, 179, 8, 0.4);
+  color: #eab308;
+}
+
+.ceo-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ceo-card-label {
+  font-size: 10px;
+  color: #94a3b8;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ceo-card-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ceo-card-value.accent { color: #38bdf8; }
+.ceo-card-value.active { color: #22c55e; }
+.ceo-card-value.working { color: #f59e0b; }
+.ceo-card-value.warn { color: #f87171; }
+.ceo-card-value.profit { color: #22c55e; }
+
+.ceo-section {
+  margin-top: 8px;
+}
+
+.ceo-section h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e2e8f0;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+}
+
+.ceo-project-card {
+  border-left: 3px solid #38bdf8;
+}
+
+.ceo-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ceo-alert {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.ceo-alert.warn {
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  color: #fde047;
+}
+
+.ceo-alert.urgent {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+}
+
+.ceo-alert.info {
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #7dd3fc;
+}
+
+.ceo-alert.ok {
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  color: #86efac;
+}
+
+/* Responsive adjustments for CEO dashboard */
+@media (max-width: 1024px) {
+  .ceo-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .ceo-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ceo-card {
+    padding: 10px 12px;
+  }
+
+  .ceo-card-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .ceo-card-value {
+    font-size: 13px;
+  }
+}
