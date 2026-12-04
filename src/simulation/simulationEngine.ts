@@ -8,7 +8,7 @@ import type {
   SimulationSnapshot,
 } from '../ai/interfaces';
 import { findPathToWaypoint } from '../navigation/pathfinder';
-import { clampOutsideObstacles } from '../navigation/collision';
+import { steerAlongWaypoint } from '../navigation/crowdSteering';
 import { getSeatFacingRotation } from '../navigation/waypointGraph';
 import type { TaskManager } from '../tasks/taskManager';
 import { simulationTime } from './coordination';
@@ -72,14 +72,12 @@ export function stepSimulation(
     // Movement along waypoint path
     if (a.state === 'Walking' && a.path.length > 0 && a.pathIndex < a.path.length) {
       const target = a.path[a.pathIndex];
-      const dx = target[0] - a.position[0];
-      const dz = target[2] - a.position[2];
-      const dist = Math.hypot(dx, dz);
-      const stepDist = WALK_SPEED_MPS * simDeltaSec;
-
-      if (dist <= stepDist || dist < 0.08) {
-        a.position[0] = target[0];
-        a.position[2] = target[2];
+      const next = steerAlongWaypoint(a, target, WALK_SPEED_MPS * simDeltaSec, nextAgents);
+      const dx = next.position[0] - a.position[0];
+      const dz = next.position[2] - a.position[2];
+      a.position = next.position;
+      if (Math.hypot(dx, dz) > 1e-8) a.rotationY = Math.atan2(dx, dz);
+      if (next.arrived) {
         a.pathIndex += 1;
         if (a.pathIndex >= a.path.length) {
           a.path = [];
@@ -89,13 +87,6 @@ export function stepSimulation(
           a.stateTimerSec = 10 + (a.numericIndex % 6) * 2.5;
           alignSeat(a);
         }
-      } else {
-        const nx = a.position[0] + (dx / dist) * stepDist;
-        const nz = a.position[2] + (dz / dist) * stepDist;
-        const [clampedX, clampedZ] = clampOutsideObstacles(nx, nz);
-        a.position[0] = clampedX;
-        a.position[2] = clampedZ;
-        a.rotationY = Math.atan2(dx, dz);
       }
     } else {
       alignSeat(a);

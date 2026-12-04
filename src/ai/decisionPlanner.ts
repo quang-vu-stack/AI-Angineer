@@ -15,17 +15,26 @@ export interface DecisionPlan {
   memoryToRecord?: Omit<MemoryRecord,'id'>;
 }
 
-/** Bounded recall of this agent's past, ranked by relevance, recency and importance. */
+/** Offline adaptation of AI Town's relevance + recency + importance retrieval pattern.
+ * No embeddings, Convex, LLM calls or external runtime dependencies.
+ * Reference: https://github.com/a16z-infra/ai-town/blob/main/convex/agent/memory.ts
+ */
 export function recallRelevant(agentId:string, snapshot:SimulationSnapshot, records:readonly MemoryRecord[],
   context:{taskTitle?:string;peerId?:string}, limit=3):MemoryRecord[] {
   const seen=new Set<string>();
-  const ranked=records.filter(m=>{
+  const ranked: {m:MemoryRecord;score:number}[]=[];
+  for(const m of records){
     const age=minutesSince(m,snapshot);
-    if(m.agentId!==agentId||!Number.isFinite(age)||age<0||age>7*1440||seen.has(m.id))return false;
+    if(m.agentId!==agentId||!Number.isFinite(age)||age<0||age>7*1440||seen.has(m.id))continue;
+    const taskMatch=Boolean(context.taskTitle&&m.kind==='task'&&m.summary==='Bắt đầu hoặc tiếp tục: '+context.taskTitle);
+    const peerMatch=Boolean(context.peerId&&m.relatedAgentIds?.includes(context.peerId));
+    if(!taskMatch&&!peerMatch)continue;
     seen.add(m.id);
-    return Boolean((context.taskTitle&&m.kind==='task'&&m.summary==='Bắt đầu hoặc tiếp tục: '+context.taskTitle)
-      ||(context.peerId&&m.relatedAgentIds?.includes(context.peerId)));
-  }).map(m=>({m,score:m.importance*10+Math.max(0,30-minutesSince(m,snapshot)/48)}));
+    const relevance=(Number(taskMatch)+Number(peerMatch))/Math.max(1,Number(Boolean(context.taskTitle))+Number(Boolean(context.peerId)));
+    const recency=Math.pow(0.5,age/1440);
+    const importance=Number.isFinite(m.importance)?Math.max(1,Math.min(10,m.importance))/10:0;
+    ranked.push({m,score:0.5*relevance+0.25*recency+0.25*importance});
+  }
   return ranked.sort((a,b)=>b.score-a.score||a.m.id.localeCompare(b.m.id))
     .slice(0,Math.max(0,Math.min(10,Math.floor(limit)))).map(({m})=>structuredClone(m));
 }
